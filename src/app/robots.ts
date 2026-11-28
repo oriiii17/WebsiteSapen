@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: "/admin",
+      disallow: ["/admin", "/api"],
     },
-    sitemap: "https://www.sapen.my.id/sitemap.xml",
+    sitemap: "https://sapen.my.id/sitemap.xml",
   };
 }

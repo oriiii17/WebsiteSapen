@@ -7,6 +7,7 @@ import { WayangGallery } from "@/components/wayang-gallery";
 import { WaveDivider } from "@/components/wave-divider";
 import { dictionaries, isLocale } from "@/lib/i18n";
 import { wayangUwuhLinks } from "@/config/wayang-uwuh";
+import { SITE_URL } from "@/lib/public-seo";
 import "./wayang-uwuh.css";
 
 type PageParams = { lang: string };
@@ -22,7 +23,9 @@ export function generateMetadata({ params }: { params: PageParams }): Metadata {
       canonical: path,
       languages: { id: "/id/wayang-uwuh", en: "/en/wayang-uwuh", "x-default": "/id/wayang-uwuh" },
     },
-    openGraph: { title: t.wayangMetaTitle, description: t.wayangMetaDescription, url: path, type: "article" },
+    other: { "og:image": "/images/wayang-uwuh/galeri-pigura.webp" },
+    openGraph: { title: t.wayangMetaTitle, description: t.wayangMetaDescription, url: path, type: "article", locale: locale === "id" ? "id_ID" : "en_US", images: ["/images/wayang-uwuh/galeri-pigura.webp"] },
+    twitter: { card: "summary_large_image", title: t.wayangMetaTitle, description: t.wayangMetaDescription, images: ["/images/wayang-uwuh/galeri-pigura.webp"] },
   };
 }
 
@@ -47,6 +50,8 @@ export default function WayangUwuhPage({ params }: { params: PageParams }) {
   const gallery = [...existingGallery, ...newGallery];
 
   return (
+    <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "LocalBusiness", name: "Wayang Uwuh Yogyakarta", url: `${SITE_URL}/${locale}/wayang-uwuh`, telephone: wayangUwuhLinks.whatsappNumber, address: { "@type": "PostalAddress", streetAddress: "Jl. Bimasakti No. 29", addressLocality: "Demangan, Gondokusuman", addressRegion: "Yogyakarta", postalCode: "55221", addressCountry: "ID" }, sameAs: [wayangUwuhLinks.shopee] }).replace(/</g, "\\u003c") }} />
     <div className="wayang-page">
       <header className="wayang-header">
         <div className="wayang-header__inner">
@@ -178,5 +183,6 @@ export default function WayangUwuhPage({ params }: { params: PageParams }) {
         </a>
       </nav>
     </div>
+    </>
   );
 }

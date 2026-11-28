@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params?: { lang?: string } 
   const pathname = requestHeaders.get("x-sapen-pathname") || `/${locale}`;
   const otherPath = pathname.replace(/^\/(id|en)(?=\/|$)/, locale === "id" ? "/en" : "/id");
   return {
-    metadataBase: new URL("https://www.sapen.my.id"),
+    metadataBase: new URL("https://sapen.my.id"),
     title: dictionary.title,
     description: dictionary.description,
     keywords: dictionary.keywords,
@@ -43,10 +43,12 @@ export async function generateMetadata({ params }: { params?: { lang?: string } 
       siteName: "Kampung Sapen",
       title: dictionary.title,
       description: dictionary.description,
+      images: ["/images/sapen-logo-2x.png"],
     },
+    twitter: { card: "summary_large_image", title: dictionary.title, description: dictionary.description, images: ["/images/sapen-logo-2x.png"] },
     icons: {
-      icon: [{ url: "/images/sapen-favicon-v2.png", type: "image/png", sizes: "48x48" }],
-      apple: [{ url: "/images/sapen-apple-touch-v2.png", type: "image/png", sizes: "180x180" }],
+      icon: [{ url: "/sapen-logo.png", type: "image/png" }],
+      apple: [{ url: "/sapen-logo.png", type: "image/png" }],
     },
   };
 }

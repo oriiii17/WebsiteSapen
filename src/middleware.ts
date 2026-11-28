@@ -18,6 +18,12 @@ function preferredLocale(request: NextRequest) {
 }
 
 export function middleware(request: NextRequest) {
+  if (request.nextUrl.hostname === "www.sapen.my.id") {
+    const destination = request.nextUrl.clone();
+    destination.hostname = "sapen.my.id";
+    destination.protocol = "https:";
+    return NextResponse.redirect(destination, 308);
+  }
   const pathname = request.nextUrl.pathname;
   const match = pathname.match(localePath);
   if (!match && !publicPath.test(pathname)) return NextResponse.next();
@@ -38,5 +44,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|admin|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.[^/]+$).*)"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

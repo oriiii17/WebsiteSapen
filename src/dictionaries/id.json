@@ -1,6 +1,7 @@
 {
-  "title": "Kampung Sapen - Portal Resmi Informasi & Berita Warga",
-  "description": "Portal resmi informasi, pengumuman warga, kegiatan RW 05, kepemudaan, dan berita terbaru Kampung Sapen, Yogyakarta.",
+  "title": "Kampung Sapen Yogyakarta - Warta dan Informasi Warga",
+  "description": "Kampung Sapen di Demangan, Gondokusuman, Yogyakarta berbagi warta warga, agenda kegiatan, layanan dan cerita komunitas, menghubungkan warga dan pengunjung.",
+  "homeIntro": "Kampung Sapen adalah lingkungan warga di Demangan, Gondokusuman, Yogyakarta. Ikuti warta, kegiatan, dan cerita komunitas yang menjaga semangat guyub serta mengenalkan kehidupan kampung kepada semua orang.",
   "keywords": ["Kampung Sapen", "Kampung Sapen Yogyakarta", "Portal Warga Kampung Sapen", "Berita Kampung Sapen", "RW 05 Sapen"],
   "home": "Beranda",
   "brand": "Warta Sapen",
@@ -99,7 +100,7 @@
   "homeWayangCardLink": "Kenali Wayang Uwuh",
   "homeWayangCardAlt": "Karya Wayang Uwuh di dalam pigura",
   "wayangPageTitle": "Wayang Uwuh",
-  "wayangMetaTitle": "Wayang Uwuh | Kampung Sapen",
+  "wayangMetaTitle": "Wayang Uwuh Yogyakarta - Kampung Sapen",
   "wayangMetaDescription": "Tentang Wayang Uwuh, karya seni dan wayang kontemporer berbahan sampah anorganik daur ulang di Kampung Sapen.",
   "wayangBackToPortal": "Kembali ke berita Kampung Sapen",
   "wayangSubtitle": "Inovasi Seni Pewayangan Berbahan Sampah Anorganik Daur Ulang",
