@@ -70,8 +70,9 @@
 .home-hero__cta:hover { transform: translateY(-2px); background: #f1f4ed; }
 .home-hero__cta strong { color: #26351e; font-weight: 700; }
 .home-hero__cta span { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--news-primary); }
-.home-hero__arrow { position: absolute; z-index: 2; top: 50%; width: 48px; height: 48px; display: grid; place-items: center; transform: translateY(-50%); border: 1px solid rgb(255 255 255 / 30%); border-radius: 50%; color: #fff; background: rgb(0 0 0 / 30%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); cursor: pointer; transition: background-color .2s ease, border-color .2s ease, transform .2s ease; }
-.home-hero__arrow:hover, .home-hero__arrow:focus-visible { transform: translateY(-50%) scale(1.1); border-color: transparent; color: #fff; background: #0e635b; }
+.home-hero__arrow { position: absolute; z-index: 2; top: 0; bottom: 0; width: 48px; height: 48px; margin-block: auto; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 30%); border-radius: 50%; color: #fff; background: rgb(0 0 0 / 30%); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+.home-hero__arrow:active, .home-hero__arrow:focus-visible { border-color: transparent; color: #fff; background: #0E635B; }
+@media (hover: hover) { .home-hero__arrow:hover { border-color: transparent; color: #fff; background: #0E635B; } }
 .home-hero__arrow:focus-visible { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 7px #0e635b; }
 .home-hero__arrow--prev { left: 22px; }
 .home-hero__arrow--next { right: 22px; }
@@ -216,7 +217,7 @@
   .news-home .home-hero__cta { min-height: 44px; gap: 9px; padding-left: 15px; font-size: .8rem; }
   .home-hero__cta span { width: 32px; height: 32px; }
   .home-hero { touch-action: pan-y; }
-  .home-hero__arrow { top: 43%; width: 38px; height: 38px; }
+  .home-hero__arrow { width: 38px; height: 38px; }
   .home-hero__arrow--prev { left: 10px; }
   .home-hero__arrow--next { right: 10px; }
   .home-hero__dots { right: 22px; bottom: 23px; }

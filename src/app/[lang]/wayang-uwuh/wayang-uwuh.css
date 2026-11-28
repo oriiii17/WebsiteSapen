@@ -69,8 +69,9 @@
 .wayang-lightbox__image { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 96px); border-radius: 12px; object-fit: contain; }
 .wayang-lightbox__close, .wayang-lightbox__arrow { position: absolute; z-index: 1; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 50%); border-radius: 50%; color: #fff; background: rgb(22 30 20 / 74%); cursor: pointer; }
 .wayang-lightbox__close { top: 5px; right: 5px; width: 48px; height: 48px; }
-.wayang-lightbox__arrow { top: 50%; width: 48px; height: 48px; transform: translateY(-50%); transition: background-color .18s ease,transform .18s ease; }
-.wayang-lightbox__arrow:hover { transform: translateY(-50%) scale(1.06); background: var(--wayang-primary); }
+.wayang-lightbox__arrow { top: 0; bottom: 0; width: 48px; height: 48px; margin-block: auto; transition: background-color .18s ease,border-color .18s ease; }
+.wayang-lightbox__arrow:active, .wayang-lightbox__arrow:focus-visible { border-color: transparent; background: #0E635B; }
+@media (hover: hover) { .wayang-lightbox__arrow:hover { border-color: transparent; background: #0E635B; } }
 .wayang-lightbox__arrow--previous { left: 4px; }
 .wayang-lightbox__arrow--next { right: 4px; }
 .wayang-lightbox button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px #53603a; }
@@ -159,5 +160,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .wayang-button, .wayang-gallery__photo img, .wayang-lightbox__arrow { transition: none; }
-  .wayang-button:hover, .wayang-gallery__photo:hover img, .wayang-lightbox__arrow:hover { transform: none; }
+  .wayang-button:hover, .wayang-gallery__photo:hover img { transform: none; }
 }
