@@ -47,8 +47,8 @@ export async function generateMetadata({ params }: { params?: { lang?: string } 
     },
     twitter: { card: "summary_large_image", title: dictionary.title, description: dictionary.description, images: ["/images/sapen-logo-2x.png"] },
     icons: {
-      icon: [{ url: "/sapen-logo.png", type: "image/png" }],
-      apple: [{ url: "/sapen-logo.png", type: "image/png" }],
+      icon: [{ url: "/icon.png", type: "image/png", sizes: "512x512" }, { url: "/favicon.ico", sizes: "16x16 32x32 48x48" }],
+      apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
     },
   };
 }
