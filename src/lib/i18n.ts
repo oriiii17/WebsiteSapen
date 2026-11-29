@@ -45,7 +45,7 @@ export function categoryLabel(category: string | undefined, _locale: Locale, dic
   const labels: Record<string, string> = {
     "Pengumuman": dictionary.categoryAnnouncement,
     "Berita Warga": dictionary.categoryCommunity,
-    "Berita Utama": dictionary.categoryFeatured,
+    "Berita Utama": dictionary.categoryCommunity,
     "Kepemudaan": dictionary.categoryYouth,
     "Olahraga": dictionary.categorySports,
     "Pemberdayaan": dictionary.categoryEmpowerment,

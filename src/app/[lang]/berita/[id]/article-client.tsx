@@ -9,7 +9,7 @@ import { ArrowLeft, Clock3 } from "lucide-react";
 import { INITIAL_BERITA, getBeritaById } from "@/data/beritaData";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { WaveDivider } from "@/components/wave-divider";
-import { categoryLabel, dictionaries, formatNewsDate, formatReadTime, isLocale } from "@/lib/i18n";
+import { categoryLabel, dictionaries, formatReadTime, isLocale } from "@/lib/i18n";
 import { site } from "@/config/site";
 
 interface NewsItem {
@@ -75,7 +75,7 @@ export default function HalamanBacaBeritaWarga({ initialArticle, initialRelated 
         <section className="article-title">
           <div className="article-title__inner">
             {locale === "en" && article.translationFallback && <p className="article-translation-note">{t.englishFallback}</p>}
-            <div className="article-meta"><b>{categoryLabel(article.category, locale, t)}</b><time>{formatNewsDate(article.date, locale)}</time></div>
+            <div className="article-meta"><b>{categoryLabel(article.category, locale, t)}</b></div>
             <h1>{article.title}</h1>
             <div className="article-byline">
               <span>{article.author || t.redaction}</span>
@@ -116,7 +116,7 @@ export default function HalamanBacaBeritaWarga({ initialArticle, initialRelated 
                       <img src={story.image || DEFAULT_IMAGE} alt={story.title} width="320" height="220" loading="lazy" onError={(event) => { event.currentTarget.src = DEFAULT_IMAGE; }} />
                     </span>
                     <span className="article-related__copy">
-                        <span className="article-related__meta"><b>{categoryLabel(story.category, locale, t)}</b><time>{formatNewsDate(story.date, locale)}</time></span>
+                        <span className="article-related__meta"><b>{categoryLabel(story.category, locale, t)}</b></span>
                         <strong>{story.title}</strong>
                         {story.excerpt && <span className="article-related__excerpt">{story.excerpt}</span>}
                         {locale === "en" && story.translationFallback && <span className="article-translation-note">{t.englishFallback}</span>}

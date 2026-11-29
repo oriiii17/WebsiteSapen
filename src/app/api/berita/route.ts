@@ -43,7 +43,7 @@ export async function GET(req: Request) {
     const { data, error } = await getSupabase()
       .from("berita")
       .select("*")
-      .order("id", { ascending: false });
+      .order("created_at", { ascending: false });
 
     // Jika Supabase belum ada data, gunakan data cadangan lokal
     if (error || !data || data.length === 0) {

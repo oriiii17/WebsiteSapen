@@ -157,7 +157,7 @@ export default function AdminBeritaPastiGantiFoto() {
     setIsEditing(true);
     setEditId(item.id);
     setTitle(item.title);
-    setCategory(item.category);
+    setCategory(item.category === "Berita Utama" ? "Berita Warga" : item.category);
     setAuthor(item.author);
     setImagePreview(item.image || DEFAULT_FALLBACK_IMAGE);
     setSelectedFile(null);
@@ -406,15 +406,13 @@ export default function AdminBeritaPastiGantiFoto() {
                       onChange={(e) => setCategory(e.target.value)}
                       className="admin-news-field"
                     >
-                      <option value="Berita Utama">Berita Utama</option>
                       <option value="Berita Warga">Berita Warga</option>
                       <option value="Pengumuman">Pengumuman</option>
-                      <option value="Siskamling & Ronda">Siskamling & Ronda</option>
-                      <option value="Kegiatan Sosial">Kegiatan Sosial</option>
-                      <option value="Kas & Pembangunan">Kas & Pembangunan</option>
-                      <option value="UMKM Sapen">UMKM Sapen</option>
                       <option value="Kepemudaan">Kepemudaan</option>
+                      <option value="Olahraga">Olahraga</option>
+                      <option value="Pemberdayaan">Pemberdayaan</option>
                     </select>
+                    <small className="admin-news-help">Berita Warga (kegiatan dan peristiwa warga), Pengumuman (informasi resmi dan penting), Kepemudaan (karang taruna, remaja, KKN), Olahraga (pertandingan dan lomba), Pemberdayaan (usaha warga, bank sampah, pelatihan, lingkungan).</small>
                   </div>
 
                   <div>

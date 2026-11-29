@@ -6,7 +6,7 @@ export const SITE_URL = "https://sapen.my.id";
 
 export async function getPublicNews(locale: "id" | "en" = "id"): Promise<BeritaItem[]> {
   try {
-    const { data, error } = await getSupabase().from("berita").select("*").order("id", { ascending: false });
+    const { data, error } = await getSupabase().from("berita").select("*").order("created_at", { ascending: false });
     if (error || !data?.length) return INITIAL_BERITA;
     return data.map((item: any) => ({ ...item,
       title: locale === "en" ? item.title_en || item.title : item.title,

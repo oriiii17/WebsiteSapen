@@ -9,7 +9,7 @@ import { useParams } from "next/navigation";
 import { ArrowRight, ChevronLeft, ChevronRight, LogIn, LogOut, Mail, MapPin, Menu, Newspaper, Phone, RotateCcw, Search, Sparkles, X } from "lucide-react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { WaveDivider } from "@/components/wave-divider";
-import { ALL_CATEGORY, ANNOUNCEMENT_CATEGORY, categoryLabel, dictionaries, formatNewsDate, formatNumber, isLocale } from "@/lib/i18n";
+import { ALL_CATEGORY, ANNOUNCEMENT_CATEGORY, categoryLabel, dictionaries, formatNumber, isLocale } from "@/lib/i18n";
 import { site } from "@/config/site";
 
 interface NewsItem {
@@ -19,6 +19,7 @@ interface NewsItem {
   content?: string[] | string;
   category?: string;
   date?: string;
+  created_at?: string;
   author?: string;
   image?: string;
   translationFallback?: boolean;
@@ -102,12 +103,19 @@ export default function PortalKampungSapen({ initialNews }: { initialNews: NewsI
   }, [loadNews]);
 
   const categories = useMemo(() => {
-    const values = Array.from(new Set(news.map((item) => item.category?.trim()).filter(Boolean) as string[]));
+    const values = Array.from(new Set(news.map((item) => item.category?.trim()).filter((value) => Boolean(value) && value !== "Berita Utama") as string[]));
     return [ALL_CATEGORY, ...Array.from(new Set([ANNOUNCEMENT_CATEGORY, ...values]))];
   }, [news]);
 
-  const newestFirst = useMemo(() => [...news].sort((left, right) => newsTimestamp(right.date) - newsTimestamp(left.date)), [news]);
-  const heroStories = newestFirst.slice(0, 5);
+  const newestFirst = useMemo(() => [...news].sort((left, right) => newsTimestamp(right.created_at || right.date) - newsTimestamp(left.created_at || left.date)), [news]);
+  const heroStories = useMemo(() => {
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent = newestFirst.filter((story) => {
+      const createdAt = Date.parse(story.created_at || "");
+      return Number.isFinite(createdAt) && createdAt >= cutoff;
+    });
+    return (recent.length ? recent : newestFirst).slice(0, 5);
+  }, [newestFirst]);
   const heroStory = heroStories[heroIndex] || heroStories[0];
 
   useEffect(() => {
@@ -291,7 +299,7 @@ export default function PortalKampungSapen({ initialNews }: { initialNews: NewsI
             <div className="home-hero__shade" />
             <div className="home-hero__content">
               <span className="home-hero__eyebrow">{t.homeHeroLabel}</span>
-              <div className="home-hero__meta"><span>{categoryLabel(heroStory.category, locale, t)}</span><time>{formatNewsDate(heroStory.date, locale)}</time></div>
+              <div className="home-hero__meta"><span>{categoryLabel(heroStory.category, locale, t)}</span></div>
               <h1 className={`home-hero__headline ${heroStory.title.length > 100 ? "home-hero__headline--long" : heroStory.title.length > 60 ? "home-hero__headline--medium" : "home-hero__headline--short"}`}>{heroStory.title}<span className="sr-only"> — {t.homeHeading}</span></h1>
               <Link className="home-hero__cta" href={`/${locale}/berita/${heroStory.id}`}>
                 <strong>{t.homeReadMore}</strong><span><ArrowRight aria-hidden="true" size={18} /></span>
@@ -394,7 +402,6 @@ export default function PortalKampungSapen({ initialNews }: { initialNews: NewsI
                       <span className="news-card__media">
                         <img src={story.image || DEFAULT_IMAGE} alt={story.title} width="640" height="420" loading="lazy" onError={(event) => { event.currentTarget.src = DEFAULT_IMAGE; }} />
                         <span className="news-card__category">{categoryLabel(story.category, locale, t)}</span>
-                        <time className="news-card__date" dateTime={story.date || undefined}>{formatNewsDate(story.date, locale)}</time>
                       </span>
                       <span className="news-card__copy">
                         {locale === "en" && story.translationFallback && <span className="news-translation-note">{t.englishFallback}</span>}
@@ -402,7 +409,6 @@ export default function PortalKampungSapen({ initialNews }: { initialNews: NewsI
                         {story.excerpt && <span className="news-card__excerpt">{story.excerpt}</span>}
                       </span>
                     <span className="news-card__footer">
-                      <span className="news-card__author"><span aria-hidden="true">{(story.author || t.redaction).trim().charAt(0).toLocaleUpperCase(locale)}</span>{story.author || t.redaction}</span>
                       <span className="news-card__read">{t.readNews}<ArrowRight aria-hidden="true" size={15} /></span>
                     </span>
                     </Link>
