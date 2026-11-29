@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabase, getSupabaseAdmin } from "@/lib/supabase";
 import { hasAdminRequest } from "@/lib/admin-auth";
 import { INITIAL_BERITA } from "@/data/beritaData";
+import { sanitizeNewsParagraphs } from "@/lib/sanitize-news-content";
 
 // 1. WAJIB HURUF BESAR: GET (Untuk mengambil daftar berita)
 function localizeArticles(items: any[], locale: string) {
@@ -25,8 +26,16 @@ function localizeArticles(items: any[], locale: string) {
 }
 
 function asParagraphs(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter((part): part is string => typeof part === "string" && part.trim().length > 0);
-  return typeof value === "string" ? value.split("\n\n").filter(Boolean) : [];
+  return sanitizeNewsParagraphs(value);
+}
+
+function asGalleryUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => {
+    if (typeof item !== "string") return false;
+    if (item.startsWith("/") && !item.startsWith("//")) return true;
+    try { return ["http:", "https:"].includes(new URL(item).protocol); } catch { return false; }
+  });
 }
 
 function refreshNewsPages(id?: string | number) {
@@ -90,6 +99,7 @@ export async function POST(req: Request) {
           read_time: body.read_time || body.readTime || "2 min",
           date: body.date || new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
           image: body.image || "",
+          gallery: asGalleryUrls(body.gallery),
           caption: body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.",
           views: 1,
         },
@@ -137,6 +147,7 @@ export async function PUT(req: Request) {
       author: body.author || "Admin Kampung Sapen",
       read_time: body.read_time || body.readTime || "2 min",
       image: body.image || "",
+      gallery: asGalleryUrls(body.gallery),
       caption: body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.",
     }).eq("id", id).select().single();
     if (error) return NextResponse.json({ success: false, message: error.message }, { status: 500 });

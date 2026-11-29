@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import HalamanBacaBeritaWarga from "./article-client";
 import { isLocale } from "@/lib/i18n";
 import { dateToIso, getPublicNews, getPublicNewsById, SITE_URL } from "@/lib/public-seo";
+import { sanitizeNewsParagraphs } from "@/lib/sanitize-news-content";
+import "../../wayang-uwuh/wayang-uwuh.css";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -22,6 +24,7 @@ export default async function NewsArticlePage({ params }: { params: { lang: stri
   if (!isLocale(params.lang)) notFound();
   const [article, stories] = await Promise.all([getPublicNewsById(params.id, params.lang), getPublicNews(params.lang)]);
   if (!article) notFound();
+  const safeArticle = { ...article, content: sanitizeNewsParagraphs(article.content) };
   const jsonLd = { "@context": "https://schema.org", "@type": "NewsArticle", headline: article.title, datePublished: dateToIso(article.date), image: [article.image || `${SITE_URL}/images/sapen-logo-2x.png`], author: { "@type": "Person", name: article.author || "Redaksi Kampung Sapen" }, description: article.excerpt, mainEntityOfPage: `${SITE_URL}/${params.lang}/berita/${params.id}` };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /><HalamanBacaBeritaWarga initialArticle={article} initialRelated={stories.filter((item) => String(item.id) !== params.id).slice(0, 3)} /></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /><HalamanBacaBeritaWarga initialArticle={safeArticle} initialRelated={stories.filter((item) => String(item.id) !== params.id).slice(0, 3)} /></>;
 }

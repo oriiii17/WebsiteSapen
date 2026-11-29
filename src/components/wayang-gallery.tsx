@@ -83,7 +83,7 @@ export function WayangGallery({ photos, labels }: { photos: WayangPhoto[]; label
             aria-label={`${photo.alt} · ${labels.open}`}
             onClick={(event) => openLightbox(index, event.currentTarget)}
           >
-            <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 46vw, (max-width: 1100px) 45vw, 23vw" />
+            <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 46vw, (max-width: 1100px) 45vw, 23vw" unoptimized />
           </button>
         ))}
       </div>
@@ -103,7 +103,7 @@ export function WayangGallery({ photos, labels }: { photos: WayangPhoto[]; label
                 if (start !== null && end !== undefined && Math.abs(end - start) > 48) end < start ? showNext() : showPrevious();
               }}
             >
-              <Image className="wayang-lightbox__image" src={activePhoto.src} alt={activePhoto.alt} width={activePhoto.width} height={activePhoto.height} sizes="90vw" priority />
+              <Image className="wayang-lightbox__image" src={activePhoto.src} alt={activePhoto.alt} width={activePhoto.width} height={activePhoto.height} sizes="90vw" priority unoptimized />
             </div>
             {photos.length > 1 && <button className="wayang-lightbox__arrow wayang-lightbox__arrow--next" type="button" aria-label={labels.next} onClick={showNext}><ChevronRight aria-hidden="true" size={27} /></button>}
           </section>

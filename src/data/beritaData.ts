@@ -8,6 +8,7 @@ export interface BeritaItem {
   readTime: string;
   views: number;
   image: string;
+  gallery?: string[];
   caption: string;
   content: string[];
 }

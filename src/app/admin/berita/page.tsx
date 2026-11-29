@@ -7,6 +7,7 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { WaveDivider } from "../../../components/wave-divider";
 import { getSupabase } from "@/lib/supabase";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { 
   Plus, 
   Edit3, 
@@ -33,6 +34,7 @@ interface BeritaItem {
   read_time?: string;
   views?: number;
   image: string;
+  gallery?: string[];
   caption: string;
   content: string[];
   title_en?: string;
@@ -42,6 +44,16 @@ interface BeritaItem {
 }
 
 const DEFAULT_FALLBACK_IMAGE = "https://images.unsplash.com/photo-1544027993-37dbfe43562a?q=80&w=1000&auto=format&fit=crop";
+
+function editorHtml(value: string | string[] | undefined) {
+  const blocks = Array.isArray(value) ? value : (value || "").split("\n\n").filter(Boolean);
+  return blocks.map((block) => /^\s*<(p|strong|b|em|i|u|a|br)\b/i.test(block) ? block : `<p>${block.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("");
+}
+
+function editorParagraphs(value: string) {
+  const parsed = new DOMParser().parseFromString(value, "text/html");
+  return Array.from(parsed.body.children).map((element) => element.outerHTML).filter(Boolean);
+}
 
 // 👉 FUNGSI SAKTI: MENGOMPRESI FOTO KE FORMAT RINGAN & PASTI TAMPIL 👈
 const compressImageFile = (file: File): Promise<Blob> => {
@@ -105,6 +117,8 @@ export default function AdminBeritaPastiGantiFoto() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [galleryPhotos, setGalleryPhotos] = useState<{ src: string; file?: File }[]>([]);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
   // Ambil Data Berita dari Database Supabase
   const fetchBerita = async () => {
@@ -142,6 +156,7 @@ export default function AdminBeritaPastiGantiFoto() {
     setCaptionEn("");
     setSelectedFile(null);
     setImagePreview("");
+    setGalleryPhotos([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -153,6 +168,12 @@ export default function AdminBeritaPastiGantiFoto() {
     }
   };
 
+  const handleGalleryFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const additions = Array.from(event.target.files || []).map((file) => ({ src: URL.createObjectURL(file), file }));
+    setGalleryPhotos((current) => [...current, ...additions]);
+    event.target.value = "";
+  };
+
   const handleEditClick = (item: BeritaItem) => {
     setIsEditing(true);
     setEditId(item.id);
@@ -160,13 +181,14 @@ export default function AdminBeritaPastiGantiFoto() {
     setCategory(item.category === "Berita Utama" ? "Berita Warga" : item.category);
     setAuthor(item.author);
     setImagePreview(item.image || DEFAULT_FALLBACK_IMAGE);
+    setGalleryPhotos((item.gallery || []).map((src) => ({ src })));
     setSelectedFile(null);
     setCaption(item.caption || "");
     setExcerpt(item.excerpt || "");
-    setContent(Array.isArray(item.content) ? item.content.join("\n\n") : (item.content || ""));
+    setContent(editorHtml(item.content));
     setTitleEn(item.title_en || "");
     setExcerptEn(item.excerpt_en || "");
-    setContentEn(Array.isArray(item.content_en) ? item.content_en.join("\n\n") : "");
+    setContentEn(editorHtml(item.content_en));
     setCaptionEn(item.caption_en || "");
     setActiveLanguage("id");
     setActiveTab("form");
@@ -176,7 +198,7 @@ export default function AdminBeritaPastiGantiFoto() {
   // PROSES SIMPAN / UPDATE BERITA DENGAN FOTO BARU
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !excerpt.trim() || !content.trim()) {
+    if (!title.trim() || !excerpt.trim() || !content.replace(/<[^>]*>/g, "").trim()) {
       notify("Judul, ringkasan, dan isi berita perlu diisi sebelum disimpan.", "error");
       return;
     }
@@ -184,24 +206,25 @@ export default function AdminBeritaPastiGantiFoto() {
     setIsSubmitting(true);
 
     try {
-      let finalPhotoData = imagePreview || DEFAULT_FALLBACK_IMAGE;
-
-      // JIKA MEMILIH FILE BARU -> KOMPRESI LANGSUNG
-      if (selectedFile) {
-        const compressedPhoto = await compressImageFile(selectedFile);
-        const signedResponse = await fetch("/api/upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contentType: compressedPhoto.type }),
-        });
+      const uploadPhoto = async (file: File) => {
+        const compressedPhoto = await compressImageFile(file);
+        const signedResponse = await fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentType: compressedPhoto.type }) });
         const signedResult = await signedResponse.json();
         if (!signedResponse.ok || !signedResult.success) throw new Error(signedResult.message || "Gagal menyiapkan unggahan foto.");
         const { error: uploadError } = await getSupabase().storage.from("sapen-assets").uploadToSignedUrl(signedResult.path, signedResult.token, compressedPhoto, { contentType: compressedPhoto.type });
         if (uploadError) throw new Error(uploadError.message);
-        finalPhotoData = signedResult.imageUrl;
+        return signedResult.imageUrl as string;
+      };
+      let finalPhotoData = imagePreview || DEFAULT_FALLBACK_IMAGE;
+
+      // JIKA MEMILIH FILE BARU -> KOMPRESI LANGSUNG
+      if (selectedFile) {
+        finalPhotoData = await uploadPhoto(selectedFile);
       }
 
-      const paragrafArray = content.split("\n\n").filter(Boolean);
+      const galleryUrls = await Promise.all(galleryPhotos.map((photo) => photo.file ? uploadPhoto(photo.file) : photo.src));
+      const paragrafArray = editorParagraphs(content);
+      const paragrafArrayEn = editorParagraphs(contentEn);
 
       if (isEditing && editId) {
         // Update baris di database Supabase
@@ -214,12 +237,13 @@ export default function AdminBeritaPastiGantiFoto() {
             category,
             author: author || "Admin Kampung Sapen",
             image: finalPhotoData, // Foto baru yang sudah dikompresi
+            gallery: galleryUrls,
             caption: caption || "Dokumentasi kegiatan Kampung Sapen.",
             excerpt,
             content: paragrafArray,
             title_en: titleEn,
             excerpt_en: excerptEn,
-            content_en: contentEn.split("\n\n").filter(Boolean),
+            content_en: paragrafArrayEn,
             caption_en: captionEn,
           }),
         });
@@ -228,7 +252,7 @@ export default function AdminBeritaPastiGantiFoto() {
 
         // Langsung ubah tampilan lokal seketika
         setBeritaList((prev) =>
-          prev.map((b) => (b.id === editId ? { ...b, title, image: finalPhotoData, category, excerpt, title_en: titleEn, excerpt_en: excerptEn, content_en: contentEn.split("\n\n").filter(Boolean), caption_en: captionEn } : b))
+          prev.map((b) => (b.id === editId ? { ...b, title, image: finalPhotoData, gallery: galleryUrls, category, excerpt, title_en: titleEn, excerpt_en: excerptEn, content_en: paragrafArrayEn, caption_en: captionEn } : b))
         );
 
         notify("Berita berhasil diperbarui.", "success");
@@ -242,12 +266,13 @@ export default function AdminBeritaPastiGantiFoto() {
               category,
               author: author || "Admin Kampung Sapen",
               image: finalPhotoData,
+              gallery: galleryUrls,
               caption: caption || "Dokumentasi kegiatan Kampung Sapen.",
               excerpt,
               content: paragrafArray,
               title_en: titleEn,
               excerpt_en: excerptEn,
-              content_en: contentEn.split("\n\n").filter(Boolean),
+              content_en: paragrafArrayEn,
               caption_en: captionEn,
               views: 1,
               read_time: "2 min",
@@ -393,6 +418,8 @@ export default function AdminBeritaPastiGantiFoto() {
                     onChange={(e) => activeLanguage === "id" ? setTitle(e.target.value) : setTitleEn(e.target.value)}
                     className="admin-news-field"
                     required={activeLanguage === "id"}
+                    lang={activeLanguage}
+                    spellCheck
                   />
                 </div>
 
@@ -430,56 +457,27 @@ export default function AdminBeritaPastiGantiFoto() {
                 </div>
               </section>
 
-              {/* SEKSI 2: UPLOAD FOTO THUMBNAIL (KOMPRESI OTOMATIS) */}
+              {/* Foto sampul dan dokumentasi */}
               <section className="admin-news-section">
                 <h3>
                   <ImageIcon style={{ width: 18, height: 18 }} />
-                  <span>Foto untuk warta warga</span>
+                  <span>Foto berita</span>
                 </h3>
-
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  onChange={handleFileChange}
-                    className="admin-news-file-input"
-                />
-
-                {!imagePreview ? (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="admin-news-upload"
-                  >
-                    <UploadCloud aria-hidden="true" size={38} />
-                    <strong>Pilih foto untuk warta</strong>
-                    <span>Foto akan diperkecil otomatis sebelum disimpan.</span>
-                  </button>
-                ) : (
+                <div className="admin-news-photo-columns">
                   <div>
-                    <div className="admin-news-preview">
-                      <img
-                        src={imagePreview}
-                        alt="Preview"
-                        className="admin-news-preview__image"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedFile(null);
-                          setImagePreview("");
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                        }}
-                        className="admin-news-remove-photo"
-                      >
-                        <X style={{ width: 16, height: 16 }} /> Ganti Foto Lain
-                      </button>
-                    </div>
-                    <span className="admin-news-help is-success">
-                      Foto siap dikompres dan disimpan.
-                    </span>
+                    <strong>Foto Sampul</strong>
+                    <small className="admin-news-help">Satu foto untuk kartu berita dan slider.</small>
+                    <input type="file" ref={fileInputRef} accept="image/*" onChange={handleFileChange} className="admin-news-file-input" />
+                    {imagePreview ? <div className="admin-news-preview"><img src={imagePreview} alt="Preview foto sampul" className="admin-news-preview__image" /><button type="button" className="admin-news-remove-photo" onClick={() => { setSelectedFile(null); setImagePreview(""); if (fileInputRef.current) fileInputRef.current.value = ""; }}><X size={16} /> Hapus foto sampul</button></div> : <button type="button" onClick={() => fileInputRef.current?.click()} className="admin-news-upload"><UploadCloud size={30} /><strong>Pilih Foto Sampul</strong></button>}
                   </div>
-                )}
+                  <div>
+                    <strong>Foto Dokumentasi</strong>
+                    <small className="admin-news-help">Bisa pilih beberapa foto. Geser urutannya dengan tombol panah.</small>
+                    <input type="file" ref={galleryInputRef} accept="image/*" multiple onChange={handleGalleryFiles} className="admin-news-file-input" />
+                    <button type="button" onClick={() => galleryInputRef.current?.click()} className="admin-news-upload"><UploadCloud size={30} /><strong>Tambah Foto Dokumentasi</strong></button>
+                    <div className="admin-news-gallery-previews">{galleryPhotos.map((photo, index) => <div className="admin-news-gallery-preview" key={`${photo.src}-${index}`}><img src={photo.src} alt={`Foto dokumentasi ${index + 1}`} /><div><button type="button" aria-label="Pindah ke kiri" disabled={index === 0} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}>←</button><button type="button" aria-label="Pindah ke kanan" disabled={index === galleryPhotos.length - 1} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next; })}>→</button><button type="button" aria-label="Hapus foto" onClick={() => setGalleryPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}>Hapus</button></div></div>)}</div>
+                  </div>
+                </div>
 
                 <div style={{ marginTop: "16px" }}>
                   <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
@@ -513,6 +511,8 @@ export default function AdminBeritaPastiGantiFoto() {
                     onChange={(e) => activeLanguage === "id" ? setExcerpt(e.target.value) : setExcerptEn(e.target.value)}
                     className="admin-news-field admin-news-field--multiline"
                     required={activeLanguage === "id"}
+                    lang={activeLanguage}
+                    spellCheck
                   />
                 </div>
 
@@ -520,14 +520,7 @@ export default function AdminBeritaPastiGantiFoto() {
                   <label style={{ display: "block", fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "8px" }}>
                     {activeLanguage === "id" ? "Isi Berita Lengkap * (Enter 2x untuk Paragraf Baru)" : "Isi Berita Lengkap (English, opsional)"}
                   </label>
-                  <textarea
-                    rows={8}
-                    placeholder={activeLanguage === "id" ? "Tulis seluruh naskah berita lengkap di sini..." : "Write the full article in English..."}
-                    value={activeLanguage === "id" ? content : contentEn}
-                    onChange={(e) => activeLanguage === "id" ? setContent(e.target.value) : setContentEn(e.target.value)}
-                    className="admin-news-field admin-news-field--multiline"
-                    required={activeLanguage === "id"}
-                  />
+                  <RichTextEditor key={activeLanguage} value={activeLanguage === "id" ? content : contentEn} onChange={activeLanguage === "id" ? setContent : setContentEn} lang={activeLanguage} />
                 </div>
               </section>
 

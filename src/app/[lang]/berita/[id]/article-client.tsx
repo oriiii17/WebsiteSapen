@@ -1,13 +1,12 @@
 "use client";
 
 import "./article.css";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Clock3 } from "lucide-react";
-import { INITIAL_BERITA, getBeritaById } from "@/data/beritaData";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { WayangGallery } from "@/components/wayang-gallery";
 import { WaveDivider } from "@/components/wave-divider";
 import { categoryLabel, dictionaries, formatReadTime, isLocale } from "@/lib/i18n";
 import { site } from "@/config/site";
@@ -23,6 +22,7 @@ interface NewsItem {
   read_time?: string;
   readTime?: string;
   image?: string;
+  gallery?: string[];
   caption?: string;
   translationFallback?: boolean;
 }
@@ -33,31 +33,9 @@ export default function HalamanBacaBeritaWarga({ initialArticle, initialRelated 
   const params = useParams();
   const locale = isLocale(String(params.lang || "")) ? String(params.lang) as "id" | "en" : "id";
   const t = dictionaries[locale];
-  const [article, setArticle] = useState<NewsItem | null>(initialArticle);
-  const [related, setRelated] = useState<NewsItem[]>(initialRelated);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const loadArticle = async () => {
-      const id = String(params.id || "");
-      try {
-        const response = await fetch(`/api/berita?lang=${locale}`, { cache: "no-store" });
-        const result = await response.json();
-        if (!response.ok || !Array.isArray(result.data)) throw new Error(t.loadError);
-        const stories = result.data as NewsItem[];
-        const selected = stories.find((story) => String(story.id) === id) || getBeritaById(id) || null;
-        setArticle(selected);
-        setRelated(stories.filter((story) => String(story.id) !== id).slice(0, 3));
-      } catch {
-        const fallback = getBeritaById(id) as NewsItem | undefined;
-        setArticle(fallback ? { ...fallback, translationFallback: locale === "en" } : null);
-        setRelated(INITIAL_BERITA.filter((story) => String(story.id) !== id).slice(0, 3).map((story) => ({ ...story, translationFallback: locale === "en" })));
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadArticle();
-  }, [params.id, locale, t.loadError]);
+  const article = initialArticle;
+  const related = initialRelated;
+  const loading = false;
 
   const paragraphs = article
     ? Array.isArray(article.content)
@@ -102,8 +80,9 @@ export default function HalamanBacaBeritaWarga({ initialArticle, initialRelated 
             </figure>
             {article.excerpt && paragraphs.length === 0 && <p className="article-summary">{article.excerpt}</p>}
             <div className="article-content">
-              {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+              {paragraphs.map((paragraph, index) => <p key={index} dangerouslySetInnerHTML={{ __html: paragraph }} />)}
             </div>
+            {article.gallery?.length ? <section className="article-gallery"><h2>{locale === "id" ? "Foto Dokumentasi" : "Photo Gallery"}</h2><WayangGallery photos={article.gallery.map((src, index) => ({ src, alt: `${article.title} — ${locale === "id" ? "foto dokumentasi" : "documentary photo"} ${index + 1}`, width: 1200, height: 900 }))} labels={{ open: t.wayangGalleryOpen, label: t.wayangGalleryLightbox, close: t.wayangGalleryClose, previous: t.wayangGalleryPrevious, next: t.wayangGalleryNext }} /></section> : null}
           </article>
 
           {related.length > 0 && (
