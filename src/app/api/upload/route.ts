@@ -10,7 +10,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const contentType = typeof body.contentType === "string" ? body.contentType : "image/jpeg";
     if (!contentType.startsWith("image/")) return NextResponse.json({ success: false, message: "Format foto tidak valid." }, { status: 400 });
-    const cleanFileName = `berita-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
+    const extension = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+    const cleanFileName = `berita-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${extension}`;
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin.storage
       .from("sapen-assets")
@@ -31,8 +32,8 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       path: data.path,
-      token: data.token,
-      imageUrl: urlData.publicUrl,
+      signedUrl: data.signedUrl,
+      publicUrl: urlData.publicUrl,
       message: "URL unggahan foto siap.",
     });
   } catch (err: any) {

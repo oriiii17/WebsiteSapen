@@ -6,7 +6,6 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { WaveDivider } from "../../../components/wave-divider";
-import { getSupabase } from "@/lib/supabase";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { 
   Plus, 
@@ -14,6 +13,8 @@ import {
   Trash2, 
   Save, 
   ArrowLeft, 
+  ChevronLeft,
+  ChevronRight,
   RefreshCw,
   UploadCloud,
   FileText,
@@ -198,9 +199,12 @@ export default function AdminBeritaPastiGantiFoto() {
         const signedResponse = await fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentType: compressedPhoto.type }) });
         const signedResult = await signedResponse.json();
         if (!signedResponse.ok || !signedResult.success) throw new Error(signedResult.message || "Gagal menyiapkan unggahan foto.");
-        const { error: uploadError } = await getSupabase().storage.from("sapen-assets").uploadToSignedUrl(signedResult.path, signedResult.token, compressedPhoto, { contentType: compressedPhoto.type });
-        if (uploadError) throw new Error(uploadError.message);
-        return signedResult.imageUrl as string;
+        const uploadResponse = await fetch(signedResult.signedUrl, { method: "PUT", headers: { "Content-Type": compressedPhoto.type }, body: compressedPhoto });
+        if (!uploadResponse.ok) {
+          const uploadError = await uploadResponse.json().catch(() => null);
+          throw new Error(uploadError?.message || `Gagal mengunggah foto (${uploadResponse.status}).`);
+        }
+        return signedResult.publicUrl as string;
       };
       let finalPhotoData = imagePreview || DEFAULT_FALLBACK_IMAGE;
 
@@ -287,8 +291,8 @@ export default function AdminBeritaPastiGantiFoto() {
       if (!response.ok || !result.success) throw new Error(result.message || "Gagal menghapus berita.");
       setBeritaList((prev) => prev.filter((b) => b.id !== id));
       notify("Berita berhasil dihapus.", "success");
-    } catch {
-      notify("Gagal menghapus berita. Periksa koneksi lalu coba lagi.", "error");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Gagal menghapus berita.", "error");
     }
   };
 
@@ -446,7 +450,7 @@ export default function AdminBeritaPastiGantiFoto() {
                     <small className="admin-news-help">Bisa pilih beberapa foto. Geser urutannya dengan tombol panah.</small>
                     <input type="file" ref={galleryInputRef} accept="image/*" multiple onChange={handleGalleryFiles} className="admin-news-file-input" />
                     <button type="button" onClick={() => galleryInputRef.current?.click()} className="admin-news-upload"><UploadCloud size={30} /><strong>Tambah Foto Dokumentasi</strong></button>
-                    <div className="admin-news-gallery-previews">{galleryPhotos.map((photo, index) => <div className="admin-news-gallery-preview" key={`${photo.src}-${index}`}><img src={photo.src} alt={`Foto dokumentasi ${index + 1}`} /><div><button type="button" aria-label="Pindah ke kiri" disabled={index === 0} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}>←</button><button type="button" aria-label="Pindah ke kanan" disabled={index === galleryPhotos.length - 1} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next; })}>→</button><button type="button" aria-label="Hapus foto" onClick={() => setGalleryPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}>Hapus</button></div></div>)}</div>
+                    <div className="admin-news-gallery-previews">{galleryPhotos.map((photo, index) => <div className="admin-news-gallery-preview" key={`${photo.src}-${index}`}><img src={photo.src} alt={`Foto dokumentasi ${index + 1}`} /><div className="admin-news-gallery-preview__actions"><button type="button" aria-label="Pindah ke kiri" title="Pindah ke kiri" disabled={index === 0} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}><ChevronLeft aria-hidden="true" size={18} /></button><button type="button" aria-label="Pindah ke kanan" title="Pindah ke kanan" disabled={index === galleryPhotos.length - 1} onClick={() => setGalleryPhotos((current) => { const next = [...current]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next; })}><ChevronRight aria-hidden="true" size={18} /></button><button type="button" aria-label="Hapus foto" title="Hapus foto" onClick={() => setGalleryPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}><Trash2 aria-hidden="true" size={16} /></button></div></div>)}</div>
                   </div>
                 </div>
 

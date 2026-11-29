@@ -7,15 +7,21 @@ function requiredEnv(name: string): string {
 }
 
 export function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url) throw new Error("Environment variable NEXT_PUBLIC_SUPABASE_URL is required.");
+  if (!key) throw new Error("Environment variable NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required.");
   return createClient(
-    requiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    requiredEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+    url,
+    key
   );
 }
 
 export function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) throw new Error("Environment variable NEXT_PUBLIC_SUPABASE_URL is required.");
   return createClient(
-    requiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    url,
     requiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false } }
   );

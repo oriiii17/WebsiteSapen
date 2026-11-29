@@ -13,7 +13,7 @@ export function RichTextEditor({ value, onChange, lang }: { value: string; onCha
     extensions: [StarterKit.configure({ bold: false, italic: false, link: false }), Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" } })],
     content: value,
     onUpdate: ({ editor: activeEditor }) => onChange(activeEditor.getHTML()),
-    editorProps: { attributes: { class: "admin-news-richtext__content", lang, spellcheck: "true", "aria-label": lang === "id" ? "Isi berita" : "Article body" } },
+    editorProps: { attributes: { class: "admin-news-richtext__content", lang, spellcheck: "false", "aria-label": lang === "id" ? "Isi berita" : "Article body" } },
   });
 
   useEffect(() => {

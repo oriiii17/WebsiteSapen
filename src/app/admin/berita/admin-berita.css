@@ -59,11 +59,14 @@
 .admin-news-field:focus { border-color: var(--sapen-primary); outline: 3px solid #dce4cf; outline-offset: 1px; }
 .admin-news-field--multiline { min-height: 112px; resize: vertical; line-height: 1.6; }
 .admin-news-photo-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
-.admin-news-gallery-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.admin-news-gallery-preview { width: 128px; overflow: hidden; border: 1px solid var(--sapen-border); border-radius: 12px; background: #fff; }
-.admin-news-gallery-preview img { width: 100%; height: 88px; display: block; object-fit: cover; }
-.admin-news-gallery-preview > div { display: flex; justify-content: center; gap: 5px; padding: 5px; }
+.admin-news-gallery-previews { display: grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 12px; margin-top: 12px; }
+.admin-news-gallery-preview { min-width: 0; overflow: hidden; border: 1px solid var(--sapen-border); border-radius: 12px; background: #fff; }
+.admin-news-gallery-preview img { width: 100%; aspect-ratio: 4 / 3; display: block; object-fit: cover; }
+.admin-news-gallery-preview__actions { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; }
 .admin-news-gallery-preview button, .admin-news-richtext__toolbar button { min-height: 34px; padding: 5px 9px; border: 1px solid #aab39d; border-radius: 8px; color: var(--sapen-primary); background: #fff; cursor: pointer; }
+.admin-news-gallery-preview__actions button { width: 36px; height: 36px; min-height: 36px; display: grid; flex: 0 0 36px; place-items: center; padding: 0; border-color: var(--sapen-primary); border-radius: 9px; color: var(--sapen-primary); }
+.admin-news-gallery-preview__actions button:last-child { color: #8b3027; border-color: #c9837b; }
+.admin-news-gallery-preview button:focus-visible { outline: 3px solid #8bb49b; outline-offset: 2px; }
 .admin-news-gallery-preview button:disabled { opacity: .45; cursor: default; }
 .admin-news-richtext { overflow: hidden; border: 1px solid #aab39d; border-radius: 12px; background: #fff; }
 .admin-news-richtext__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 9px; border-bottom: 1px solid var(--sapen-border); background: #f8f9f5; }
