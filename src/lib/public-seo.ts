@@ -4,17 +4,22 @@ import type { BeritaItem } from "@/data/beritaData";
 
 export const SITE_URL = "https://sapen.my.id";
 
+function fallbackNews(locale: "id" | "en") {
+  return locale === "en" ? INITIAL_BERITA.map((item) => ({ ...item, translationFallback: true })) : INITIAL_BERITA;
+}
+
 export async function getPublicNews(locale: "id" | "en" = "id"): Promise<BeritaItem[]> {
   try {
     const { data, error } = await getSupabase().from("berita").select("*").order("created_at", { ascending: false });
-    if (error || !data?.length) return INITIAL_BERITA;
+    if (error || !data?.length) return fallbackNews(locale);
     return data.map((item: any) => ({ ...item,
       title: locale === "en" ? item.title_en || item.title : item.title,
       excerpt: locale === "en" ? item.excerpt_en || item.excerpt : item.excerpt,
       content: locale === "en" && item.content_en?.length ? item.content_en : item.content,
       caption: locale === "en" ? item.caption_en || item.caption : item.caption,
+      translationFallback: locale === "en" && (!item.title_en || !item.excerpt_en || !item.content_en?.length || (Boolean(item.caption) && !item.caption_en)),
     })) as BeritaItem[];
-  } catch { return INITIAL_BERITA; }
+  } catch { return fallbackNews(locale); }
 }
 
 export async function getPublicNewsById(id: string, locale: "id" | "en" = "id"): Promise<BeritaItem | null> {
@@ -26,9 +31,11 @@ export async function getPublicNewsById(id: string, locale: "id" | "en" = "id"):
       excerpt: locale === "en" ? data.excerpt_en || data.excerpt : data.excerpt,
       content: locale === "en" && data.content_en?.length ? data.content_en : data.content,
       caption: locale === "en" ? data.caption_en || data.caption : data.caption,
+      translationFallback: locale === "en" && (!data.title_en || !data.excerpt_en || !data.content_en?.length || (Boolean(data.caption) && !data.caption_en)),
     } as BeritaItem;
   } catch { /* Fall through to bundled news fallback. */ }
-  return INITIAL_BERITA.find((item) => String(item.id) === id) || null;
+  const fallback = INITIAL_BERITA.find((item) => String(item.id) === id);
+  return fallback ? { ...fallback, translationFallback: locale === "en" } : null;
 }
 
 export function dateToIso(value?: string) {

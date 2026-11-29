@@ -107,11 +107,7 @@ export default function AdminBeritaPastiGantiFoto() {
   const [caption, setCaption] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [content, setContent] = useState("");
-  const [activeLanguage, setActiveLanguage] = useState<"id" | "en">("id");
-  const [titleEn, setTitleEn] = useState("");
-  const [excerptEn, setExcerptEn] = useState("");
-  const [contentEn, setContentEn] = useState("");
-  const [captionEn, setCaptionEn] = useState("");
+  const [translationMessage, setTranslationMessage] = useState("");
 
   // Foto State
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -149,11 +145,6 @@ export default function AdminBeritaPastiGantiFoto() {
     setCaption("");
     setExcerpt("");
     setContent("");
-    setActiveLanguage("id");
-    setTitleEn("");
-    setExcerptEn("");
-    setContentEn("");
-    setCaptionEn("");
     setSelectedFile(null);
     setImagePreview("");
     setGalleryPhotos([]);
@@ -186,11 +177,6 @@ export default function AdminBeritaPastiGantiFoto() {
     setCaption(item.caption || "");
     setExcerpt(item.excerpt || "");
     setContent(editorHtml(item.content));
-    setTitleEn(item.title_en || "");
-    setExcerptEn(item.excerpt_en || "");
-    setContentEn(editorHtml(item.content_en));
-    setCaptionEn(item.caption_en || "");
-    setActiveLanguage("id");
     setActiveTab("form");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -204,6 +190,7 @@ export default function AdminBeritaPastiGantiFoto() {
     }
 
     setIsSubmitting(true);
+    setTranslationMessage("");
 
     try {
       const uploadPhoto = async (file: File) => {
@@ -224,8 +211,6 @@ export default function AdminBeritaPastiGantiFoto() {
 
       const galleryUrls = await Promise.all(galleryPhotos.map((photo) => photo.file ? uploadPhoto(photo.file) : photo.src));
       const paragrafArray = editorParagraphs(content);
-      const paragrafArrayEn = editorParagraphs(contentEn);
-
       if (isEditing && editId) {
         // Update baris di database Supabase
         const response = await fetch("/api/berita", {
@@ -241,10 +226,6 @@ export default function AdminBeritaPastiGantiFoto() {
             caption: caption || "Dokumentasi kegiatan Kampung Sapen.",
             excerpt,
             content: paragrafArray,
-            title_en: titleEn,
-            excerpt_en: excerptEn,
-            content_en: paragrafArrayEn,
-            caption_en: captionEn,
           }),
         });
         const result = await response.json();
@@ -252,10 +233,11 @@ export default function AdminBeritaPastiGantiFoto() {
 
         // Langsung ubah tampilan lokal seketika
         setBeritaList((prev) =>
-          prev.map((b) => (b.id === editId ? { ...b, title, image: finalPhotoData, gallery: galleryUrls, category, excerpt, title_en: titleEn, excerpt_en: excerptEn, content_en: paragrafArrayEn, caption_en: captionEn } : b))
+          prev.map((b) => (b.id === editId ? { ...b, ...result.data, title, image: finalPhotoData, gallery: galleryUrls, category, excerpt } : b))
         );
 
-        notify("Berita berhasil diperbarui.", "success");
+        if (result.translationWarning) setTranslationMessage("Berita tersimpan, tetapi terjemahan Inggris gagal. Coba simpan ulang untuk mencoba lagi.");
+        notify(result.translationWarning ? "Berita tersimpan; terjemahan Inggris belum tersedia." : "Berita berhasil diperbarui.", "success");
       } else {
         // Buat Berita Baru
         const response = await fetch("/api/berita", {
@@ -270,10 +252,6 @@ export default function AdminBeritaPastiGantiFoto() {
               caption: caption || "Dokumentasi kegiatan Kampung Sapen.",
               excerpt,
               content: paragrafArray,
-              title_en: titleEn,
-              excerpt_en: excerptEn,
-              content_en: paragrafArrayEn,
-              caption_en: captionEn,
               views: 1,
               read_time: "2 min",
               date: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
@@ -281,7 +259,8 @@ export default function AdminBeritaPastiGantiFoto() {
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.message || "Gagal menyimpan berita.");
-        notify("Berita berhasil diterbitkan.", "success");
+        if (result.translationWarning) setTranslationMessage("Berita tersimpan, tetapi terjemahan Inggris gagal. Coba simpan ulang untuk mencoba lagi.");
+        notify(result.translationWarning ? "Berita tersimpan; terjemahan Inggris belum tersedia." : "Berita berhasil diterbitkan.", "success");
       }
 
       resetForm();
@@ -344,6 +323,7 @@ export default function AdminBeritaPastiGantiFoto() {
       <main className="admin-news-main">
         
         {/* TAB PILIHAN */}
+        {translationMessage && <p className="admin-news-help" role="status">{translationMessage}</p>}
         <div className="admin-news-tabs" role="tablist" aria-label="Bagian pengelolaan berita">
           <button
             onClick={() => setActiveTab("form")}
@@ -391,15 +371,6 @@ export default function AdminBeritaPastiGantiFoto() {
             </div>
 
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              <div className="admin-news-tabs admin-news-language-tabs" role="tablist" aria-label="Bahasa konten berita">
-                <button type="button" role="tab" aria-selected={activeLanguage === "id"} onClick={() => setActiveLanguage("id")} className={`admin-news-tab${activeLanguage === "id" ? " is-active" : ""}`}>
-                  <span>Indonesia · Wajib</span>
-                </button>
-                <button type="button" role="tab" aria-selected={activeLanguage === "en"} onClick={() => setActiveLanguage("en")} className={`admin-news-tab${activeLanguage === "en" ? " is-active" : ""}`}>
-                  <span>English · Opsional</span>
-                </button>
-              </div>
-              
               {/* SEKSI 1: INFORMASI UTAMA */}
               <section className="admin-news-section">
                 <h3>
@@ -409,16 +380,16 @@ export default function AdminBeritaPastiGantiFoto() {
 
                 <div style={{ marginBottom: "18px" }}>
                   <label style={{ display: "block", fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "8px" }}>
-                      {activeLanguage === "id" ? "Judul Lengkap Berita *" : "Judul Berita (English, opsional)"}
+                      Judul Lengkap Berita *
                   </label>
                   <input
                     type="text"
-                    placeholder={activeLanguage === "id" ? "Contoh: Kerja Bakti Saluran Air RT 01-03 Sapen..." : "Example: Community Clean-up in Kampung Sapen..."}
-                    value={activeLanguage === "id" ? title : titleEn}
-                    onChange={(e) => activeLanguage === "id" ? setTitle(e.target.value) : setTitleEn(e.target.value)}
+                    placeholder="Contoh: Kerja Bakti Saluran Air RT 01-03 Sapen..."
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
                     className="admin-news-field"
-                    required={activeLanguage === "id"}
-                    lang={activeLanguage}
+                    required
+                    lang="id"
                     spellCheck
                   />
                 </div>
@@ -481,14 +452,16 @@ export default function AdminBeritaPastiGantiFoto() {
 
                 <div style={{ marginTop: "16px" }}>
                   <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
-                    {activeLanguage === "id" ? "Keterangan Foto (Caption)" : "Keterangan Foto (English, opsional)"}
+                    Keterangan Foto
                   </label>
                   <input
                     type="text"
-                    placeholder={activeLanguage === "id" ? "Contoh: Dokumentasi kegiatan warga Kampung Sapen." : "Example: Documentation of a community activity in Kampung Sapen."}
-                    value={activeLanguage === "id" ? caption : captionEn}
-                    onChange={(e) => activeLanguage === "id" ? setCaption(e.target.value) : setCaptionEn(e.target.value)}
+                    placeholder="Contoh: Dokumentasi kegiatan warga Kampung Sapen."
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
                     className="admin-news-field"
+                    lang="id"
+                    spellCheck
                   />
                 </div>
               </section>
@@ -502,25 +475,25 @@ export default function AdminBeritaPastiGantiFoto() {
 
                 <div style={{ marginBottom: "18px" }}>
                   <label style={{ display: "block", fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "8px" }}>
-                    {activeLanguage === "id" ? "Ringkasan Singkat (Tampil di Halaman Depan) *" : "Ringkasan Berita (English, opsional)"}
+                    Ringkasan Singkat (Tampil di Halaman Depan) *
                   </label>
                   <textarea
                     rows={2}
-                    placeholder={activeLanguage === "id" ? "Tulis 1-2 kalimat ringkasan pengantar..." : "Write a short English summary..."}
-                    value={activeLanguage === "id" ? excerpt : excerptEn}
-                    onChange={(e) => activeLanguage === "id" ? setExcerpt(e.target.value) : setExcerptEn(e.target.value)}
+                    placeholder="Tulis 1-2 kalimat ringkasan pengantar..."
+                    value={excerpt}
+                    onChange={(e) => setExcerpt(e.target.value)}
                     className="admin-news-field admin-news-field--multiline"
-                    required={activeLanguage === "id"}
-                    lang={activeLanguage}
+                    required
+                    lang="id"
                     spellCheck
                   />
                 </div>
 
                 <div>
                   <label style={{ display: "block", fontSize: "13.5px", fontWeight: 800, color: "#1e293b", marginBottom: "8px" }}>
-                    {activeLanguage === "id" ? "Isi Berita Lengkap * (Enter 2x untuk Paragraf Baru)" : "Isi Berita Lengkap (English, opsional)"}
+                    Isi Berita Lengkap *
                   </label>
-                  <RichTextEditor key={activeLanguage} value={activeLanguage === "id" ? content : contentEn} onChange={activeLanguage === "id" ? setContent : setContentEn} lang={activeLanguage} />
+                  <RichTextEditor value={content} onChange={setContent} lang="id" />
                 </div>
               </section>
 

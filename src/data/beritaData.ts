@@ -9,6 +9,7 @@ export interface BeritaItem {
   views: number;
   image: string;
   gallery?: string[];
+  translationFallback?: boolean;
   caption: string;
   content: string[];
 }

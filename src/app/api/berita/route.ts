@@ -4,6 +4,7 @@ import { getSupabase, getSupabaseAdmin } from "@/lib/supabase";
 import { hasAdminRequest } from "@/lib/admin-auth";
 import { INITIAL_BERITA } from "@/data/beritaData";
 import { sanitizeNewsParagraphs } from "@/lib/sanitize-news-content";
+import { translateNewsFields } from "@/lib/deepl-translate";
 
 // 1. WAJIB HURUF BESAR: GET (Untuk mengambil daftar berita)
 function localizeArticles(items: any[], locale: string) {
@@ -46,6 +47,16 @@ function refreshNewsPages(id?: string | number) {
   }
 }
 
+async function translateOrFallback(fields: { title: string; excerpt: string; caption: string; content: string[] }) {
+  try {
+    const translated = await translateNewsFields(fields);
+    return { title_en: translated.title, excerpt_en: translated.excerpt, caption_en: translated.caption, content_en: asParagraphs(translated.content), translationWarning: false };
+  } catch (error) {
+    console.warn("Terjemahan berita gagal; berita Indonesia tetap disimpan.", error instanceof Error ? error.message : "Unknown error");
+    return { title_en: "", excerpt_en: "", caption_en: "", content_en: [] as string[], translationWarning: true };
+  }
+}
+
 export async function GET(req: Request) {
   const locale = new URL(req.url).searchParams.get("lang") || "id";
   try {
@@ -78,10 +89,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const contentArray = Array.isArray(body.content)
-      ? body.content
-      : (body.content || "").split("\n\n").filter(Boolean);
-    const contentEn = asParagraphs(body.content_en);
+    const contentArray = asParagraphs(body.content);
+    const caption = String(body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.");
+    const english = await translateOrFallback({ title: String(body.title), excerpt: String(body.excerpt), caption, content: contentArray });
 
     const { data, error } = await getSupabaseAdmin()
       .from("berita")
@@ -90,17 +100,17 @@ export async function POST(req: Request) {
           title: body.title,
           excerpt: body.excerpt,
           content: contentArray,
-          title_en: typeof body.title_en === "string" ? body.title_en.trim() : "",
-          excerpt_en: typeof body.excerpt_en === "string" ? body.excerpt_en.trim() : "",
-          content_en: contentEn,
-          caption_en: typeof body.caption_en === "string" ? body.caption_en.trim() : "",
+          title_en: english.title_en,
+          excerpt_en: english.excerpt_en,
+          content_en: english.content_en,
+          caption_en: english.caption_en,
           category: body.category || "Berita Warga",
           author: body.author || "Admin Kampung Sapen",
           read_time: body.read_time || body.readTime || "2 min",
           date: body.date || new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
           image: body.image || "",
           gallery: asGalleryUrls(body.gallery),
-          caption: body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.",
+          caption,
           views: 1,
         },
       ])
@@ -115,6 +125,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: "Berita & foto berhasil tersimpan di Database Supabase!",
+      translationWarning: english.translationWarning,
       data,
     });
   } catch (err: any) {
@@ -133,26 +144,27 @@ export async function PUT(req: Request) {
     if (!id || !body.title || !body.excerpt) {
       return NextResponse.json({ success: false, message: "Data berita tidak lengkap." }, { status: 400 });
     }
-    const content = Array.isArray(body.content) ? body.content : String(body.content || "").split("\n\n").filter(Boolean);
-    const contentEn = asParagraphs(body.content_en);
+    const content = asParagraphs(body.content);
+    const caption = String(body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.");
+    const english = await translateOrFallback({ title: String(body.title), excerpt: String(body.excerpt), caption, content });
     const { data, error } = await getSupabaseAdmin().from("berita").update({
       title: body.title,
       excerpt: body.excerpt,
       content,
-      title_en: typeof body.title_en === "string" ? body.title_en.trim() : "",
-      excerpt_en: typeof body.excerpt_en === "string" ? body.excerpt_en.trim() : "",
-      content_en: contentEn,
-      caption_en: typeof body.caption_en === "string" ? body.caption_en.trim() : "",
+      title_en: english.title_en,
+      excerpt_en: english.excerpt_en,
+      content_en: english.content_en,
+      caption_en: english.caption_en,
       category: body.category || "Berita Warga",
       author: body.author || "Admin Kampung Sapen",
       read_time: body.read_time || body.readTime || "2 min",
       image: body.image || "",
       gallery: asGalleryUrls(body.gallery),
-      caption: body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.",
+      caption,
     }).eq("id", id).select().single();
     if (error) return NextResponse.json({ success: false, message: error.message }, { status: 500 });
     refreshNewsPages(id);
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json({ success: true, data, translationWarning: english.translationWarning });
   } catch (err: any) {
     return NextResponse.json({ success: false, message: err?.message || "Terjadi kesalahan server." }, { status: 500 });
   }

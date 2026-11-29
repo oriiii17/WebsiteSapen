@@ -1,7 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 
 export const NEWS_HTML_OPTIONS: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "a"],
+  allowedTags: ["p", "br", "a"],
   allowedAttributes: { a: ["href", "target", "rel"] },
   allowedSchemes: ["http", "https", "mailto", "tel"],
   transformTags: { a: sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }, true) },
