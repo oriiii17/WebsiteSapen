@@ -6,10 +6,6 @@ import { localizedPath, type Locale } from "@/lib/i18n";
 
 export function LocaleSwitcher({ locale, label }: { locale: Locale; label: string }) {
   const pathname = usePathname() || `/${locale}`;
-  const switchTo = (nextLocale: Locale) => {
-    document.cookie = `sapen_locale=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
-  };
-
   return (
     <nav className="site-locale-switch" aria-label={label}>
       {(["id", "en"] as const).map((option, index) => (
@@ -20,7 +16,6 @@ export function LocaleSwitcher({ locale, label }: { locale: Locale; label: strin
             hrefLang={option}
             lang={option}
             aria-current={locale === option ? "page" : undefined}
-            onClick={() => switchTo(option)}
           >
             {option.toUpperCase()}
           </Link>

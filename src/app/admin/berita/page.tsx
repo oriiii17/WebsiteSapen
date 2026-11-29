@@ -6,6 +6,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { WaveDivider } from "../../../components/wave-divider";
+import { getSupabase } from "@/lib/supabase";
 import { 
   Plus, 
   Edit3, 
@@ -23,7 +24,7 @@ import {
 } from "lucide-react";
 
 interface BeritaItem {
-  id: number;
+  id: number | string;
   title: string;
   excerpt: string;
   category: string;
@@ -43,8 +44,8 @@ interface BeritaItem {
 const DEFAULT_FALLBACK_IMAGE = "https://images.unsplash.com/photo-1544027993-37dbfe43562a?q=80&w=1000&auto=format&fit=crop";
 
 // 👉 FUNGSI SAKTI: MENGOMPRESI FOTO KE FORMAT RINGAN & PASTI TAMPIL 👈
-const compressImageFile = (file: File): Promise<string> => {
-  return new Promise((resolve) => {
+const compressImageFile = (file: File): Promise<Blob> => {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = (event) => {
@@ -66,15 +67,14 @@ const compressImageFile = (file: File): Promise<string> => {
         const ctx = canvas.getContext("2d");
         ctx?.drawImage(img, 0, 0, width, height);
 
-        const compressedBase64 = canvas.toDataURL("image/jpeg", 0.85);
-        resolve(compressedBase64);
+        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Foto tidak dapat dikompresi.")), "image/jpeg", 0.85);
       };
       img.onerror = () => {
-        resolve(event.target?.result as string);
+        reject(new Error("Foto tidak dapat dibaca."));
       };
     };
     reader.onerror = () => {
-      resolve(DEFAULT_FALLBACK_IMAGE);
+      reject(new Error("Foto tidak dapat dibaca."));
     };
   });
 };
@@ -88,7 +88,7 @@ export default function AdminBeritaPastiGantiFoto() {
 
   // Form State
   const [isEditing, setIsEditing] = useState(false);
-  const [editId, setEditId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Berita Warga");
   const [author, setAuthor] = useState("Admin Kampung Sapen");
@@ -188,7 +188,17 @@ export default function AdminBeritaPastiGantiFoto() {
 
       // JIKA MEMILIH FILE BARU -> KOMPRESI LANGSUNG
       if (selectedFile) {
-        finalPhotoData = await compressImageFile(selectedFile);
+        const compressedPhoto = await compressImageFile(selectedFile);
+        const signedResponse = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contentType: compressedPhoto.type }),
+        });
+        const signedResult = await signedResponse.json();
+        if (!signedResponse.ok || !signedResult.success) throw new Error(signedResult.message || "Gagal menyiapkan unggahan foto.");
+        const { error: uploadError } = await getSupabase().storage.from("sapen-assets").uploadToSignedUrl(signedResult.path, signedResult.token, compressedPhoto, { contentType: compressedPhoto.type });
+        if (uploadError) throw new Error(uploadError.message);
+        finalPhotoData = signedResult.imageUrl;
       }
 
       const paragrafArray = content.split("\n\n").filter(Boolean);
@@ -252,14 +262,14 @@ export default function AdminBeritaPastiGantiFoto() {
       resetForm();
       await fetchBerita();
       setActiveTab("list");
-    } catch {
-      notify("Gagal menyimpan berita. Periksa koneksi lalu coba lagi.", "error");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Gagal menyimpan berita.", "error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: number, title: string) => {
+  const handleDelete = async (id: number | string, title: string) => {
     const accepted = await askConfirmation({
       title: `Hapus berita '${title}'?`,
       description: "Tindakan ini tidak bisa dibatalkan.",

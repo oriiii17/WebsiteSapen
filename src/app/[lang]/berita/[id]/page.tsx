@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import HalamanBacaBeritaWarga from "./article-client";
 import { isLocale } from "@/lib/i18n";
-import { dateToIso, getPublicNews, SITE_URL } from "@/lib/public-seo";
+import { dateToIso, getPublicNews, getPublicNewsById, SITE_URL } from "@/lib/public-seo";
 
 export const revalidate = 300;
+export const dynamicParams = true;
 
 export async function generateMetadata({ params }: { params: { lang: string; id: string } }): Promise<Metadata> {
   if (!isLocale(params.lang)) return {};
-  const story = (await getPublicNews(params.lang)).find((item) => String(item.id) === params.id);
+  const story = await getPublicNewsById(params.id, params.lang);
   if (!story) return { title: "Berita tidak ditemukan | Kampung Sapen", robots: { index: false, follow: false } };
   const path = `/${params.lang}/berita/${encodeURIComponent(params.id)}`;
   const title = `${story.title} | Kampung Sapen`;
@@ -19,8 +20,7 @@ export async function generateMetadata({ params }: { params: { lang: string; id:
 
 export default async function NewsArticlePage({ params }: { params: { lang: string; id: string } }) {
   if (!isLocale(params.lang)) notFound();
-  const stories = await getPublicNews(params.lang);
-  const article = stories.find((item) => String(item.id) === params.id) || null;
+  const [article, stories] = await Promise.all([getPublicNewsById(params.id, params.lang), getPublicNews(params.lang)]);
   if (!article) notFound();
   const jsonLd = { "@context": "https://schema.org", "@type": "NewsArticle", headline: article.title, datePublished: dateToIso(article.date), image: [article.image || `${SITE_URL}/images/sapen-logo-2x.png`], author: { "@type": "Person", name: article.author || "Redaksi Kampung Sapen" }, description: article.excerpt, mainEntityOfPage: `${SITE_URL}/${params.lang}/berita/${params.id}` };
   return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /><HalamanBacaBeritaWarga initialArticle={article} initialRelated={stories.filter((item) => String(item.id) !== params.id).slice(0, 3)} /></>;

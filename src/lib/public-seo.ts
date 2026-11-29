@@ -17,6 +17,20 @@ export async function getPublicNews(locale: "id" | "en" = "id"): Promise<BeritaI
   } catch { return INITIAL_BERITA; }
 }
 
+export async function getPublicNewsById(id: string, locale: "id" | "en" = "id"): Promise<BeritaItem | null> {
+  try {
+    const { data, error } = await getSupabase().from("berita").select("*").eq("id", id).maybeSingle();
+    if (!error && data) return {
+      ...data,
+      title: locale === "en" ? data.title_en || data.title : data.title,
+      excerpt: locale === "en" ? data.excerpt_en || data.excerpt : data.excerpt,
+      content: locale === "en" && data.content_en?.length ? data.content_en : data.content,
+      caption: locale === "en" ? data.caption_en || data.caption : data.caption,
+    } as BeritaItem;
+  } catch { /* Fall through to bundled news fallback. */ }
+  return INITIAL_BERITA.find((item) => String(item.id) === id) || null;
+}
+
 export function dateToIso(value?: string) {
   if (!value) return new Date().toISOString();
   const match = value.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);

@@ -2,26 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 
 const localePath = /^\/(id|en)(?=\/|$)/;
 
-function preferredLocale(request: NextRequest) {
-  const saved = request.cookies.get("sapen_locale")?.value;
-  if (saved === "id" || saved === "en") return saved;
-  const accepted = (request.headers.get("accept-language") || "")
-    .split(",")
-    .map((entry) => {
-      const [tag, quality] = entry.trim().toLowerCase().split(";q=");
-      return { locale: tag.split("-")[0], quality: quality ? Number(quality) : 1 };
-    })
-    .filter((entry) => (entry.locale === "id" || entry.locale === "en") && entry.quality > 0)
-    .sort((left, right) => right.quality - left.quality);
-  return accepted[0]?.locale || "id";
-}
-
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (pathname === "/") {
-    const locale = preferredLocale(request);
     const destination = request.nextUrl.clone();
-    destination.pathname = `/${locale}`;
+    destination.pathname = "/id";
     return NextResponse.redirect(destination);
   }
 

@@ -84,12 +84,12 @@
 .admin-news-refresh:hover { background: var(--sapen-accent-soft); }
 .admin-news-empty { min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--sapen-muted); text-align: center; }
 .admin-news-list { display: grid; gap: 11px; }
-.admin-news-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px; border: 1px solid var(--sapen-border); border-radius: 17px; background: #fff; box-shadow: 0 3px 12px rgb(37 47 29 / 4%); }
+.admin-news-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 13px; border: 1px solid var(--sapen-border); border-radius: 17px; background: #fff; box-shadow: 0 3px 12px rgb(37 47 29 / 4%); }
 .admin-news-item__story { min-width: 0; flex: 1; display: flex; align-items: center; gap: 14px; }
 .admin-news-item__image { width: 92px; height: 72px; flex: 0 0 auto; border-radius: 12px; object-fit: cover; background: #e7e9df; }
 .admin-news-item__copy { min-width: 0; flex: 1; }
 .admin-news-item__category { display: inline-flex; max-width: 100%; overflow: hidden; padding: 3px 9px; border-radius: 999px; color: #334128; background: var(--sapen-accent-soft); font-size: .7rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.admin-news-item__copy h3 { overflow: hidden; margin: 5px 0 3px; color: var(--sapen-text); font-size: .94rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.admin-news-item__copy h3 { margin: 5px 0 3px; color: var(--sapen-text); font-size: .94rem; font-weight: 700; overflow-wrap: anywhere; }
 .admin-news-item__date { color: var(--sapen-muted); font-size: .78rem; }
 .admin-news-item__actions { display: flex; flex: 0 0 auto; gap: 7px; }
 .admin-news-action { min-height: 44px; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid #aab39d; border-radius: 999px; color: var(--sapen-primary); background: #fff; font-size: .78rem; font-weight: 600; cursor: pointer; }

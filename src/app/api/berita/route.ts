@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSupabase, getSupabaseAdmin } from "@/lib/supabase";
 import { hasAdminRequest } from "@/lib/admin-auth";
 import { INITIAL_BERITA } from "@/data/beritaData";
@@ -26,6 +27,14 @@ function localizeArticles(items: any[], locale: string) {
 function asParagraphs(value: unknown): string[] {
   if (Array.isArray(value)) return value.filter((part): part is string => typeof part === "string" && part.trim().length > 0);
   return typeof value === "string" ? value.split("\n\n").filter(Boolean) : [];
+}
+
+function refreshNewsPages(id?: string | number) {
+  for (const locale of ["id", "en"]) {
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/berita`);
+    if (id) revalidatePath(`/${locale}/berita/${id}`);
+  }
 }
 
 export async function GET(req: Request) {
@@ -91,6 +100,7 @@ export async function POST(req: Request) {
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 500 });
     }
+    refreshNewsPages(data.id);
 
     return NextResponse.json({
       success: true,
@@ -109,8 +119,8 @@ export async function PUT(req: Request) {
   try {
     if (!hasAdminRequest(req)) return NextResponse.json({ success: false, message: "Akses admin diperlukan." }, { status: 401 });
     const body = await req.json();
-    const id = Number(body.id);
-    if (!Number.isInteger(id) || id < 1 || !body.title || !body.excerpt) {
+    const id = typeof body.id === "string" || typeof body.id === "number" ? String(body.id).trim() : "";
+    if (!id || !body.title || !body.excerpt) {
       return NextResponse.json({ success: false, message: "Data berita tidak lengkap." }, { status: 400 });
     }
     const content = Array.isArray(body.content) ? body.content : String(body.content || "").split("\n\n").filter(Boolean);
@@ -129,10 +139,11 @@ export async function PUT(req: Request) {
       image: body.image || "",
       caption: body.caption || "Dokumentasi kegiatan Kampung Sapen Yogyakarta.",
     }).eq("id", id).select().single();
-    if (error) return NextResponse.json({ success: false, message: "Gagal memperbarui berita." }, { status: 500 });
+    if (error) return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    refreshNewsPages(id);
     return NextResponse.json({ success: true, data });
-  } catch {
-    return NextResponse.json({ success: false, message: "Terjadi kesalahan server." }, { status: 500 });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, message: err?.message || "Terjadi kesalahan server." }, { status: 500 });
   }
 }
 
@@ -146,6 +157,7 @@ export async function DELETE(req: Request) {
       console.error("Gagal menghapus berita di Supabase:", error.message);
       return NextResponse.json({ success: false, message: "Gagal menghapus berita." }, { status: 500 });
     }
+    refreshNewsPages(id);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ success: false, message: "Terjadi kesalahan server." }, { status: 500 });

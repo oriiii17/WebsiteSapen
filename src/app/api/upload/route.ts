@@ -7,32 +7,14 @@ export async function POST(req: Request) {
     if (!hasAdminRequest(req)) {
       return NextResponse.json({ success: false, message: "Akses admin diperlukan." }, { status: 401 });
     }
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
-
-    if (!file) {
-      return NextResponse.json(
-        { success: false, message: "Tidak ada file foto yang dipilih." },
-        { status: 400 }
-      );
-    }
-
-    // Buat nama file unik (agar tidak saling menimpa)
-    const fileExt = file.name.split(".").pop() || "jpg";
-    const cleanFileName = `berita-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
-
-    // Konversi file ke Buffer binary
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // Upload langsung ke Supabase Storage Bucket 'sapen-assets'
+    const body = await req.json();
+    const contentType = typeof body.contentType === "string" ? body.contentType : "image/jpeg";
+    if (!contentType.startsWith("image/")) return NextResponse.json({ success: false, message: "Format foto tidak valid." }, { status: 400 });
+    const cleanFileName = `berita-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.jpg`;
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin.storage
       .from("sapen-assets")
-      .upload(cleanFileName, buffer, {
-        contentType: file.type || "image/jpeg",
-        upsert: true,
-      });
+      .createSignedUploadUrl(cleanFileName, { upsert: true });
 
     if (error) {
       console.error("Supabase Storage Error:", error);
@@ -42,15 +24,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // Ambil Link URL Publik foto yang baru di-upload
     const { data: urlData } = supabaseAdmin.storage
       .from("sapen-assets")
       .getPublicUrl(cleanFileName);
 
     return NextResponse.json({
       success: true,
+      path: data.path,
+      token: data.token,
       imageUrl: urlData.publicUrl,
-      message: "Foto berhasil diunggah ke Supabase Storage!",
+      message: "URL unggahan foto siap.",
     });
   } catch (err: any) {
     console.error("Upload Error:", err);

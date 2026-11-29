@@ -292,7 +292,7 @@ export default function PortalKampungSapen({ initialNews }: { initialNews: NewsI
             <div className="home-hero__content">
               <span className="home-hero__eyebrow">{t.homeHeroLabel}</span>
               <div className="home-hero__meta"><span>{categoryLabel(heroStory.category, locale, t)}</span><time>{formatNewsDate(heroStory.date, locale)}</time></div>
-              <h1>{heroStory.title}<span className="sr-only"> — {t.homeHeading}</span></h1>
+              <h1 className={`home-hero__headline ${heroStory.title.length > 100 ? "home-hero__headline--long" : heroStory.title.length > 60 ? "home-hero__headline--medium" : "home-hero__headline--short"}`}>{heroStory.title}<span className="sr-only"> — {t.homeHeading}</span></h1>
               <Link className="home-hero__cta" href={`/${locale}/berita/${heroStory.id}`}>
                 <strong>{t.homeReadMore}</strong><span><ArrowRight aria-hidden="true" size={18} /></span>
               </Link>
